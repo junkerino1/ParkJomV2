@@ -33,6 +33,13 @@ public class PublicParkingService
         return string.Concat(plate.Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
     }
 
+    private static string TruncateReference(string reference)
+    {
+        const int maxLength = 100;
+        if (string.IsNullOrEmpty(reference) || reference.Length <= maxLength) return reference;
+        return reference[..maxLength];
+    }
+
     private static bool IsLotCurrentlyOpen(PublicParkingLot lot, DateTime utcNow)
     {
         if (lot.OperatingType == PublicParkingOperatingType.Unlimited24Hours)
@@ -436,9 +443,9 @@ public class PublicParkingService
             null,
             booking: null,
             TransactionType.Payment,
-            amountDue,
+            -amountDue,
             PaymentMethod.Wallet,
-            $"Public Parking - {session.CarPlateNumber} ({session.ParkingLot.LotName})",
+            TruncateReference($"Public Parking - {session.CarPlateNumber} ({session.ParkingLot.LotName})"),
             now);
 
         // Credit owner payout if owner has wallet
@@ -454,7 +461,7 @@ public class PublicParkingService
                 TransactionType.OwnerPayout,
                 ownerPayout,
                 PaymentMethod.Wallet,
-                $"Public Parking Earnings - {session.CarPlateNumber}",
+                TruncateReference($"Public Parking Earnings - {session.CarPlateNumber}"),
                 now);
         }
 
@@ -463,6 +470,7 @@ public class PublicParkingService
         if (platformWallet != null)
         {
             platformWallet.Balance += commission;
+            platformWallet.TotalRevenue += commission;
             platformWallet.UpdatedAt = now;
             _transactionService.Create(
                 null,
@@ -471,7 +479,7 @@ public class PublicParkingService
                 TransactionType.PlatformCommission,
                 commission,
                 PaymentMethod.Wallet,
-                $"Public Parking Commission - {session.CarPlateNumber}",
+                TruncateReference($"Public Parking Commission - {session.CarPlateNumber}"),
                 now);
         }
 
@@ -480,7 +488,7 @@ public class PublicParkingService
         session.PaidAtUtc = now;
         session.TotalAmount = amountDue;
         session.PaymentMethod = "Wallet";
-        session.WalletTransactionId = commuterTx.TransactionId;
+        session.WalletTransaction = commuterTx;
         session.UpdatedAt = now;
 
         await _context.SaveChangesAsync(ct);

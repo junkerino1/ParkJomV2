@@ -141,6 +141,16 @@ public class PublicParkingLotController : ControllerBase
         {
             return BadRequest(new ErrorResponse { Code = 400, Success = false, Message = ex.Message });
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error processing public parking wallet checkout for session {SessionCode}", sessionCode);
+            return StatusCode(StatusCodes.Status500InternalServerError, new ErrorResponse
+            {
+                Code = StatusCodes.Status500InternalServerError,
+                Success = false,
+                Message = "An error occurred while processing wallet checkout."
+            });
+        }
     }
 
     /// <summary>
