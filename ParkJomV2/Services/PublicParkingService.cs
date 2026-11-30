@@ -433,8 +433,18 @@ public class PublicParkingService
         wallet.Balance -= amountDue;
         wallet.UpdatedAt = now;
 
-        // Commission calculation (10%)
-        var commission = Math.Round(amountDue * (PlatformConstants.CommissionRate / 100m), 2);
+        var configuredCommissionRate = await _context.SystemConfigurations
+            .AsNoTracking()
+            .Where(c => c.Id == 1)
+            .Select(c => (decimal?)c.CommissionRate)
+            .FirstOrDefaultAsync(ct);
+
+        var activeCommissionRate = configuredCommissionRate is >= 0m
+            ? configuredCommissionRate.Value
+            : PlatformConstants.CommissionRate;
+
+        // Commission calculation
+        var commission = Math.Round(amountDue * (activeCommissionRate / 100m), 2, MidpointRounding.AwayFromZero);
         var ownerPayout = amountDue - commission;
 
         // Debit commuter transaction
