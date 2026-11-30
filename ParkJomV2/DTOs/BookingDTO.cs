@@ -43,6 +43,8 @@ public class BookingResponseDTO
     public decimal RatePerDay { get; set; }
     public decimal RentalSubtotal { get; set; }
     public decimal PlatformFee { get; set; }
+    public decimal PlatformCommissionRate { get; set; }
+    public decimal OwnerPayoutAmount { get; set; }
     public string? CancellationReason { get; set; }
     public DateTime? CancelledAt { get; set; }
     public DateTime? CheckedInAt { get; set; }
@@ -167,6 +169,8 @@ public class ActiveBookingDTO
     public decimal RatePerDay { get; set; }
     public decimal RentalSubtotal { get; set; }
     public decimal PlatformFee { get; set; }
+    public decimal PlatformCommissionRate { get; set; }
+    public decimal OwnerPayoutAmount { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? CheckedInAt { get; set; }
     public DateTime? ActualExitAt { get; set; }

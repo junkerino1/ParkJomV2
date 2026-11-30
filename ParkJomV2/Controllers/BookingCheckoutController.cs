@@ -273,13 +273,24 @@ public class BookingCheckoutController : ControllerBase
 
             var endExclusive = endDate.AddDays(1);
 
-            // Reuse a previous, still-valid quote for the same spot and period
+            var configuredCommissionRate = await _context.SystemConfigurations
+                .AsNoTracking()
+                .Where(c => c.Id == 1)
+                .Select(c => (decimal?)c.CommissionRate)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var activeCommissionRate = configuredCommissionRate is >= 0m
+                ? configuredCommissionRate.Value
+                : PlatformConstants.CommissionRate;
+
+            // Reuse a previous, still-valid quote for the same spot, period, and commission rate
             // instead of creating a duplicate. Expired or already-redeemed quotes are ignored.
             var existingQuote = await _context.BookingQuotes
                 .Where(item => item.RenterId == user.UserId
                     && item.ParkingSpotId == spotId
                     && item.StartDate == startDate.ToDateTime(TimeOnly.MinValue)
                     && item.EndDate == endExclusive.ToDateTime(TimeOnly.MinValue)
+                    && item.PlatformCommissionRate == activeCommissionRate
                     && item.RedeemedAt == null
                     && item.ExpiresAt > DateTime.UtcNow)
                 .OrderByDescending(item => item.CreatedAt)
@@ -315,17 +326,6 @@ public class BookingCheckoutController : ControllerBase
             if (!TryCalculatePrice(spot, coveredDays, out var rateType, out var ratePerDay, out var subtotal, out var priceError))
             {
                 return BadRequest(Error(StatusCodes.Status400BadRequest, priceError));
-            }
-
-            var activeCommissionRate = await _context.SystemConfigurations
-                .AsNoTracking()
-                .Where(c => c.Id == 1)
-                .Select(c => c.CommissionRate)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (activeCommissionRate <= 0m)
-            {
-                activeCommissionRate = PlatformConstants.CommissionRate;
             }
 
             var now = DateTime.UtcNow;
@@ -521,6 +521,8 @@ public class BookingCheckoutController : ControllerBase
         RatePerDay = quote.RatePerDay,
         RentalSubtotal = quote.RentalSubtotal,
         PlatformFee = quote.PlatformCommissionAmount,
+        PlatformCommissionRate = quote.PlatformCommissionRate,
+        OwnerPayoutAmount = quote.OwnerPayoutAmount,
         RenterTotal = quote.RenterTotal,
         ExpiresAt = quote.ExpiresAt
     };
